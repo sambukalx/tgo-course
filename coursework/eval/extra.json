@@ -1,0 +1,126 @@
+[
+  {
+    "id": "q33",
+    "question": "Сколько фрагментов получилось из 11 документов курса в примере лекции о поиске?",
+    "answer": "207 фрагментов.",
+    "keywords": [
+      "207"
+    ],
+    "unanswerable": false,
+    "source": "lectures/05/systems-around-models.md",
+    "section": "4. Фрагменты",
+    "evidence": "Из 11 документов курса получается 207 фрагментов"
+  },
+  {
+    "id": "q34",
+    "question": "Какова размерность эмбеддинга multilingual-e5-small?",
+    "answer": "384 координаты.",
+    "keywords": [
+      "384"
+    ],
+    "unanswerable": false,
+    "source": "lectures/05/systems-around-models.md",
+    "section": "5. Поиск: от косинуса до векторной базы",
+    "evidence": "это 12 слоев, размерность 384"
+  },
+  {
+    "id": "q35",
+    "question": "Чему равен косинус между двумя нормированными векторами текстов?",
+    "answer": "Скалярному произведению.",
+    "keywords": [
+      "скалярн",
+      "произведен"
+    ],
+    "unanswerable": false,
+    "source": "lectures/05/systems-around-models.md",
+    "section": "5. Поиск: от косинуса до векторной базы",
+    "evidence": "косинус между двумя текстами равен скалярному произведению"
+  },
+  {
+    "id": "q36",
+    "question": "Что хранится в файле GGUF?",
+    "answer": "Веса, словарь, шаблон чата и настройки.",
+    "keywords": [
+      "веса",
+      "словар",
+      "шаблон",
+      "настройк"
+    ],
+    "unanswerable": false,
+    "source": "lectures/06/model-as-a-service.md",
+    "section": "4. Как читать имя файла GGUF",
+    "evidence": "В одном файле лежат веса, словарь, шаблон чата и настройки."
+  },
+  {
+    "id": "q37",
+    "question": "Что сохраняют в KV-кэше декодера?",
+    "answer": "Ключи и значения уже обработанных токенов.",
+    "keywords": [
+      "ключ",
+      "значен"
+    ],
+    "unanswerable": false,
+    "source": "lectures/06/model-as-a-service.md",
+    "section": "6. KV-кэш",
+    "evidence": "ключ и значение уже обработанного токена не меняются"
+  },
+  {
+    "id": "q38",
+    "question": "Как расшифровывается TTFT в показателях скорости генерации?",
+    "answer": "Время до первого токена.",
+    "keywords": [
+      "первого токена|time to first token"
+    ],
+    "unanswerable": false,
+    "source": "lectures/06/model-as-a-service.md",
+    "section": "9. Показатели скорости и перцентили",
+    "evidence": "Время до первого токена"
+  },
+  {
+    "id": "q39",
+    "question": "Как называют квадратные фрагменты изображения в трансформере?",
+    "answer": "Патчи.",
+    "keywords": [
+      "патч"
+    ],
+    "unanswerable": false,
+    "source": "lectures/07/beyond-text.md",
+    "section": "2. Изображение как последовательность",
+    "evidence": "Их называют патчами"
+  },
+  {
+    "id": "q40",
+    "question": "Во что сначала превращают запись звука для анализа частот?",
+    "answer": "В спектрограмму.",
+    "keywords": [
+      "спектрограмм"
+    ],
+    "unanswerable": false,
+    "source": "lectures/07/beyond-text.md",
+    "section": "6. Звук как последовательность",
+    "evidence": "Звук сначала превращают в спектрограмму."
+  },
+  {
+    "id": "q41",
+    "question": "Какой шум добавляют к картинке на каждом шаге прямого процесса диффузии?",
+    "answer": "Нормальный шум.",
+    "keywords": [
+      "нормальн",
+      "шум"
+    ],
+    "unanswerable": false,
+    "source": "lectures/07/beyond-text.md",
+    "section": "8. Прямой ход: как картинку превращают в шум",
+    "evidence": "На каждом шаге к ней добавляется немного нормального шума"
+  },
+  {
+    "id": "q42",
+    "question": "Какой номер кабинета деканата указан в седьмой лекции?",
+    "answer": "В документах нет ответа.",
+    "keywords": [],
+    "unanswerable": true,
+    "source": null,
+    "section": null,
+    "evidence": null
+  }
+]
