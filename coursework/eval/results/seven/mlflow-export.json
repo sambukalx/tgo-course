@@ -1,0 +1,140 @@
+[
+  {
+    "run_id": "403e45f6987b48e39d0bd73d76a32c07",
+    "status": "FINISHED",
+    "start_time": 1798475542352,
+    "end_time": 1798475997830,
+    "responses_sha256": "442932ffe99a519d6015eb70e1b8b0b84a01f4bbf1da82cfce8e3333aef85b52",
+    "tags": {
+      "mlflow.runName": "quotes-v3-k1"
+    },
+    "responses_file": "k1.json",
+    "params": {
+      "top_k": "1",
+      "verify": "True",
+      "model": "Qwen/Qwen3-1.7B",
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "embedding": "intfloat/multilingual-e5-small",
+      "device": "cpu",
+      "temperature": "0",
+      "prompt": "quotes-v3",
+      "implementation_sha256": "663fde776a8ac461b8bb2f9c767a48d74a1ce4d8f4f67072ab83561e50745382",
+      "dataset_sha256": "4b49933499be8fe45cf71d09d5dfda4e47af8ca522516d78bb402ca3cd8768e4",
+      "corpus_sha256": "f5506eb9c42ad7df23a78003c81c4afa0ac7c0cf6848ca4073c0ff44f3d8405f",
+      "n": "42",
+      "chunks": "152",
+      "documents": "7",
+      "selection_max": "1",
+      "claim_max": "1"
+    },
+    "metrics": {
+      "accuracy": 0.5714285714285714,
+      "answerable_accuracy": 0.45454545454545453,
+      "correct_refusal_rate": 1.0,
+      "retrieval_recall": 0.8484848484848485,
+      "accepted": 25.0,
+      "unsupported_quotes": 0.0,
+      "unsupported_quote_rate": 0.0,
+      "accepted_wrong": 10.0,
+      "rejected_claims": 2.0,
+      "http_mean": 10.83246857619157,
+      "http_p95": 24.501534099996206,
+      "http_max": 31.07922490000783,
+      "generated_tokens": 74.0,
+      "source_review_hallucination_rate": 0.0,
+      "source_review_hallucinations": 0.0
+    }
+  },
+  {
+    "run_id": "1cb7b438016f4be7bde61e55c24de3bd",
+    "status": "FINISHED",
+    "start_time": 1798475997911,
+    "end_time": 1798476367053,
+    "responses_sha256": "0325ad95a43240416c040dad35aa4cd58d91c83e7076ee03f67e76ec9159e818",
+    "tags": {
+      "mlflow.runName": "quotes-v3-k3"
+    },
+    "responses_file": "k3.json",
+    "params": {
+      "top_k": "3",
+      "verify": "True",
+      "model": "Qwen/Qwen3-1.7B",
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "embedding": "intfloat/multilingual-e5-small",
+      "device": "cpu",
+      "temperature": "0",
+      "prompt": "quotes-v3",
+      "implementation_sha256": "663fde776a8ac461b8bb2f9c767a48d74a1ce4d8f4f67072ab83561e50745382",
+      "dataset_sha256": "4b49933499be8fe45cf71d09d5dfda4e47af8ca522516d78bb402ca3cd8768e4",
+      "corpus_sha256": "f5506eb9c42ad7df23a78003c81c4afa0ac7c0cf6848ca4073c0ff44f3d8405f",
+      "n": "42",
+      "chunks": "152",
+      "documents": "7",
+      "selection_max": "1",
+      "claim_max": "1"
+    },
+    "metrics": {
+      "accuracy": 0.5952380952380952,
+      "answerable_accuracy": 0.48484848484848486,
+      "correct_refusal_rate": 1.0,
+      "retrieval_recall": 1.0,
+      "accepted": 27.0,
+      "unsupported_quotes": 0.0,
+      "unsupported_quote_rate": 0.0,
+      "accepted_wrong": 11.0,
+      "rejected_claims": 5.0,
+      "http_mean": 8.782161490475811,
+      "http_p95": 14.868562999996357,
+      "http_max": 15.358204399992246,
+      "generated_tokens": 83.0,
+      "source_review_hallucination_rate": 0.0,
+      "source_review_hallucinations": 0.0
+    }
+  },
+  {
+    "run_id": "06fd7b4b1b9345c2a0e876b5d2b91e95",
+    "status": "FINISHED",
+    "start_time": 1798476746830,
+    "end_time": 1798477117894,
+    "responses_sha256": "61ed11a421739c053d3098a460fe56aa2e0b3f07e936243743cddad0781c1804",
+    "tags": {
+      "mlflow.runName": "quotes-v4-k3"
+    },
+    "responses_file": "context-k3.json",
+    "params": {
+      "top_k": "3",
+      "verify": "True",
+      "model": "Qwen/Qwen3-1.7B",
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "embedding": "intfloat/multilingual-e5-small",
+      "device": "cpu",
+      "temperature": "0",
+      "prompt": "quotes-v4",
+      "implementation_sha256": "070e7e1790a48a76c51c807ba883a0980ab6e95d4f8803899db32ba94c96a37b",
+      "dataset_sha256": "4b49933499be8fe45cf71d09d5dfda4e47af8ca522516d78bb402ca3cd8768e4",
+      "corpus_sha256": "f5506eb9c42ad7df23a78003c81c4afa0ac7c0cf6848ca4073c0ff44f3d8405f",
+      "n": "42",
+      "chunks": "152",
+      "documents": "7",
+      "selection_max": "1",
+      "claim_max": "1"
+    },
+    "metrics": {
+      "accuracy": 0.6666666666666666,
+      "answerable_accuracy": 0.5757575757575758,
+      "correct_refusal_rate": 1.0,
+      "retrieval_recall": 1.0,
+      "accepted": 29.0,
+      "unsupported_quotes": 0.0,
+      "unsupported_quote_rate": 0.0,
+      "accepted_wrong": 10.0,
+      "rejected_claims": 1.0,
+      "http_mean": 8.827106314285803,
+      "http_p95": 14.256222099997103,
+      "http_max": 17.93975250000949,
+      "generated_tokens": 72.0,
+      "source_review_hallucination_rate": 0.0,
+      "source_review_hallucinations": 0.0
+    }
+  }
+]
