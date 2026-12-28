@@ -12,7 +12,7 @@
 | 04 | LoRA на 5000 отзывах, три режима на 1000 тестовых | [Отчет](lab04/README.md), [ноутбук](lab04/train.ipynb), [адаптер](lab04/artifacts/adapter/), [разбор](lab04/РАЗБОР.md) |
 | 05 | Ответы по документам, поиск E5 и повторная проверка | [Отчёт](lab05/README.md), [ответы](lab05/artifacts/answers.csv), [разбор](lab05/РАЗБОР.md) |
 | 06 | Сравнение BF16, Q8_0 и Q4_K_M на локальном сервере | [Отчёт](lab06/README.md), [журнал](lab06/artifacts/requests.jsonl), [разбор](lab06/РАЗБОР.md) |
-| Курсовая | Ассистент по учебным материалам, RAG и проверка ответов | [Описание и запуск](coursework/README.md), [эксперименты](coursework/notebooks/) |
+| Курсовая | Ассистент по семи лекциям с проверкой цитат | [Запуск и результаты](coursework/README.md), [ноутбук](coursework/notebooks/coursework.ipynb), [защита](coursework/ЗАЩИТА.md) |
 
 В очном треке шесть лабораторных. Для последних двух использовал [фиксированный снимок курса](https://github.com/pmenshih/tgo-course/tree/e86b907e4ebb8d62bf1840c0cbfb6591787b0e5e/assignments/05/data). [Актуальные задания и тесты](https://github.com/pmenshih/tgo-course/tree/main) проверяются в репозитории преподавателя.
 
@@ -30,11 +30,10 @@ python lab03/run.py
 
 `python lab05/run.py` выполняет полный прогон по 40 вопросам. Для шестой нужны собственные файлы GGUF и llama-server. Порядок подготовки и команды приведены в [инструкции](ЗАПУСК.md).
 
-Курсовая запускается одной командой на CPU:
+Для запуска курсовой на CPU из корня проекта выполните команду. После загрузки моделей откройте [сайт](http://127.0.0.1:8000/).
 
 ```powershell
 docker compose -p tgo-course -f coursework/docker-compose.yml up --build --wait -d
-python coursework/cli.py "Что означает weight decay в AdamW?"
 ```
 
 Для обучения используются только train-данные, few-shot примеры взяты из validation. Базовые веса, корпуса и рабочие базы не входят в Git. Обученный LoRA-адаптер включен по требованиям задания.
