@@ -10,9 +10,11 @@
 | 02 | Свой BPE, бюджет токенов, три вида поиска, внимание | [Отчет](lab02/README.md), [результаты](lab02/artifacts/), [разбор](lab02/РАЗБОР.md) |
 | 03 | Свой трансформер и обучение на 2000 шагах | [Отчет](lab03/README.md), [результаты](lab03/artifacts/), [разбор](lab03/РАЗБОР.md) |
 | 04 | LoRA на 5000 отзывах, три режима на 1000 тестовых | [Отчет](lab04/README.md), [ноутбук](lab04/train.ipynb), [адаптер](lab04/artifacts/adapter/), [разбор](lab04/РАЗБОР.md) |
+| 05 | Ответы по документам, поиск E5 и повторная проверка | [Отчёт](lab05/README.md), [ответы](lab05/artifacts/answers.csv), [разбор](lab05/РАЗБОР.md) |
+| 06 | Сравнение BF16, Q8_0 и Q4_K_M на локальном сервере | [Отчёт](lab06/README.md), [журнал](lab06/artifacts/requests.jsonl), [разбор](lab06/РАЗБОР.md) |
 | Курсовая | Ассистент по учебным материалам, RAG и проверка ответов | [Описание и запуск](coursework/README.md), [эксперименты](coursework/notebooks/) |
 
-В исходной версии курса опубликованы задания 01–04. Для 05–07 пока есть только заготовки. Заочный трек не выполнялся.
+В очном треке шесть лабораторных. Для последних двух использовал [фиксированный снимок курса](https://github.com/pmenshih/tgo-course/tree/e86b907e4ebb8d62bf1840c0cbfb6591787b0e5e/assignments/05/data). [Актуальные задания и тесты](https://github.com/pmenshih/tgo-course/tree/main) проверяются в репозитории преподавателя.
 
 ## Запуск
 
@@ -24,7 +26,9 @@ python lab02/run.py
 python lab03/run.py
 ```
 
-Четвертая обучается через `lab04/train.ipynb`, после этого `python lab04/run.py` выполняет полную оценку. Все сдаваемые ноутбуки уже содержат настоящие выводы, а в `artifacts/` сохранены полные результаты. Флаг `--fast` предназначен для CI и перезаписывает часть результатов сокращенным прогоном.
+Четвертая обучается через `lab04/train.ipynb`, после этого `python lab04/run.py` выполняет полную оценку. Все сдаваемые ноутбуки уже содержат настоящие выводы, а в `artifacts/` сохранены полные результаты. Работы 2-5 с флагом `--fast` записывают сокращённые результаты. У шестой `--fast` заново считает показатели из полного журнала без запуска сервера.
+
+`python lab05/run.py` выполняет полный прогон по 40 вопросам. Для шестой нужны собственные файлы GGUF и llama-server. Порядок подготовки и команды приведены в [инструкции](ЗАПУСК.md).
 
 Курсовая запускается одной командой на CPU:
 
@@ -38,7 +42,7 @@ python coursework/cli.py "Что означает weight decay в AdamW?"
 ## Проверка
 
 ```powershell
-python -m unittest lab01.test_bigram lab02.test_bpe lab03.test_model lab04.test_classification -q
+python -m unittest lab01.test_bigram lab02.test_bpe lab03.test_model lab04.test_classification lab05.test_answers lab06.test_log -q
 python -m unittest coursework.test_service -q
 python -m pytest tests/test_lab02.py tests/test_lab03.py tests/test_lab04.py -q
 ```

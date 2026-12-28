@@ -18,6 +18,16 @@ VARIANTS = ("bf16", "q8_0", "q4_k_m")
 CONTEXT = 4096
 
 
+# Тот же формат для всех весов. В поле answer ожидается одна строка
+# обычного текста. Фигурные скобки в ней допустимы только как Unicode-экранирование.
+ANSWER_GRAMMAR = r"""
+root ::= "{" ws "\"answer\"" ws ":" ws answer ws "," ws "\"source\"" ws ":" ws source ws "}"
+answer ::= "\"" ([^"\\{}\x00-\x1f] | "\\" (["\\/bfnrt] | "u" [0-9a-fA-F]{4}))* "\""
+source ::= "null" | [1-5]
+ws ::= [ \t]*
+""".strip()
+
+
 def percentile95(times: list[float]) -> float:
     """В задании нумерация с единицы, без интерполяции между наблюдениями."""
     return sorted(times)[math.ceil(.95 * len(times)) - 1]
@@ -74,7 +84,8 @@ def stream_answer(url: str, text: str) -> tuple[str, str, float, float]:
     import time
     from urllib.request import Request, urlopen
 
-    data = dict(prompt=text, n_predict=64, temperature=0, stream=True, cache_prompt=False)
+    data = dict(prompt=text, n_predict=64, temperature=0, stream=True, cache_prompt=False,
+                grammar=ANSWER_GRAMMAR)
     request = Request(url + "/completion", data=json.dumps(data, ensure_ascii=False).encode(),
                       headers={"Content-Type": "application/json", "Accept": "text/event-stream"})
     pieces = []
