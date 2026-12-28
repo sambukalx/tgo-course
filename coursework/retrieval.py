@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from qdrant_client import QdrantClient, models
+from coursework.verification import terms
 import torch
 from torch.nn import functional as F
 from transformers import AutoModel, AutoTokenizer
@@ -15,7 +16,7 @@ EMBEDDING_REVISION = '614241f622f53c4eeff9890bdc4f31cfecc418b3'
 COLLECTION = 'tgo_notes'
 
 
-def chunks(root: Path, max_chars: int = 1100, overlap: int = 150) -> list[dict]:
+def chunks(root: Path, max_chars: int = 1450, overlap: int = 300) -> list[dict]:
     """Сохранить путь и заголовок; большие разделы нарезать с перекрытием."""
     result = []
     for path in sorted(root.glob('lectures/*/*.md')):
@@ -34,7 +35,10 @@ def chunks(root: Path, max_chars: int = 1100, overlap: int = 150) -> list[dict]:
                     if boundary > start:
                         end = boundary
                 piece = section[start:end].strip()
-                if len(piece) > 80:
+                # Не начинать пересечение с середины слова.
+                if start and start < len(section) and not section[start-1].isspace():
+                    piece = piece.partition(' ')[2].strip()
+                if len(piece) > 30:
                     result.append(dict(id=len(result), source=source, section=heading, text=piece))
                 if end == len(section):
                     break
@@ -67,6 +71,7 @@ class DocumentIndex:
             marker.write_text(json.dumps(dict(sha256=signature, chunks=len(documents)), indent=2), encoding='utf-8')
         self.signature = signature
         self.size = len(documents)
+        self.sources = sorted({item['source'] for item in documents})
 
     @torch.inference_mode()
     def encode(self, texts: list[str]) -> list[list[float]]:
@@ -80,8 +85,15 @@ class DocumentIndex:
     def search(self, question: str, k: int) -> list[dict]:
         """Вернуть k фрагментов со счетом косинусной близости."""
         vector = self.encode(['query: ' + question])[0]
-        hits = self.client.query_points(COLLECTION, query=vector, limit=k, with_payload=True).points
-        return [{**hit.payload, 'score': hit.score} for hit in hits]
+        hits = self.client.query_points(COLLECTION, query=vector, limit=max(k, 20), with_payload=True).points
+        query = terms(question)
+        # Косинус сохраняем в выдаче отдельно от поправки за точные термины.
+        def rank(hit):
+            words = terms(hit.payload['text'])
+            heading = terms(hit.payload['section'])
+            return hit.score + (.10 * len(words & query) + .05 * len(heading & query)) / max(1, len(query))
+        ranked = sorted(hits, key=rank, reverse=True)
+        return [{**hit.payload, 'score': hit.score, 'rank_score': rank(hit)} for hit in ranked[:k]]
 
     def close(self) -> None:
         """Освободить блокировку файлов локального Qdrant."""

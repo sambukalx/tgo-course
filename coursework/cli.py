@@ -39,10 +39,12 @@ def main() -> None:
         return
     print(result['answer'])
     print(f"Время: {result['seconds']:.2f} с; токенов: {result['generated_tokens']}; проверяющая модель: {result['verification']}")
-    if result.get('empty_answer'):
+    if result.get('empty_answer') and 'checks' not in result:
         print('Отказ: модель вернула пустой ответ или одну ссылку.')
     if result.get('invalid_citations'):
         print('Отказ: модель сослалась на отсутствующий номер источника.')
+    for claim in result.get('checks', []):
+        print(f"[{claim['source']}] {claim['reason']}")
     if result['unsupported_claims']:
         print('Не подтверждено:', ' '.join(result['unsupported_claims']))
     for i, source in enumerate(result['sources'], 1):

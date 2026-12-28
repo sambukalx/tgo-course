@@ -9,6 +9,7 @@ import time
 import psutil
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from coursework.engine import CourseAssistant, MODEL, REVISION, PROMPT_VERSION
@@ -30,7 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.assistant.close()
 
 
-app = FastAPI(title='Ассистент по ТГО', version='1.0', lifespan=lifespan)
+app = FastAPI(title='Ассистент по ТГО', version='2.0', lifespan=lifespan)
 
 
 class Question(BaseModel):
@@ -41,12 +42,18 @@ class Question(BaseModel):
     verify: bool = True
 
 
+@app.get('/', include_in_schema=False)
+def interface() -> FileResponse:
+    """Отдать локальный интерфейс. Все запросы проходят через HTTP."""
+    return FileResponse(Path(__file__).with_name('index.html'))
+
+
 @app.get('/health')
 def health() -> dict:
     """Готовность означает, что startup уже загрузил модели и индекс."""
     assistant = app.state.assistant
     return dict(status='ready', model=MODEL, model_revision=REVISION, prompt_version=PROMPT_VERSION,
-                model_params=assistant.parameter_count, chunks=assistant.index.size,
+                model_params=assistant.parameter_count, chunks=assistant.index.size, documents=assistant.index.sources,
                 corpus_sha256=assistant.index.signature, device=str(next(assistant.model.parameters()).device),
                 embedding_params=sum(parameter.numel() for parameter in assistant.index.model.parameters()),
                 implementation_sha256=assistant.implementation_sha256,
