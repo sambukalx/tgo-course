@@ -78,7 +78,78 @@ def candidates(question: str, docs: list[dict], limit: int = 5) -> list[dict]:
     return result
 
 
-def check_claims(question: str, proposed: list[dict], docs: list[dict], judge) -> list[dict]:
+def context_terms(text: str) -> set[str]:
+    """Сопоставить формы коротких русских слов, аббревиатуры и единицы измерения."""
+    keys = terms(text)
+    keys.update(re.findall(r'\b[A-ZА-Я]{2}\b', text))
+    return {w[:4] if re.fullmatch('[а-я]{5}', w) else
+            w[:-1] if re.fullmatch('[a-z]{3,}s', w) else w for w in keys}
+
+
+def contextual_candidates(question: str, docs: list[dict]) -> list[dict]:
+    """Ранжировать короткие выдержки. Не отделять определение от его пояснения."""
+    query = context_terms(question)
+    anchors = {w for w in query if re.fullmatch('[a-z][a-z0-9_]*', w)}
+    ranked = []
+    for i, doc in enumerate(docs, 1):
+        title = doc['section']
+        if title.casefold().startswith(('литература', 'упражнения', 'ссылки')):
+            continue
+        heading = context_terms(title)
+        matches = query & context_terms(doc['text'])
+        if len(matches) < min(2, len(query)) or not matches:
+            continue
+        if anchors and not anchors & (heading | matches) and len(matches) < 3:
+            continue
+        for line in doc['text'].splitlines():
+            if line.startswith(('##', '---', '|---', chr(96)*3)) or len(line) < 15:
+                continue
+            parts = re.split(r'(?<=[.!?]) (?=[А-ЯЁA-Z«*])', line.strip())
+            for j, part in enumerate(parts):
+                hits = context_terms(part) & query
+                if not hits or len(part) > 430 or line.startswith('#'):
+                    continue
+                if anchors & matches and not anchors & (heading | context_terms(line)) and len(hits) < 2:
+                    continue
+                text = part
+                # В формуле часто нет слов из вопроса. Брать и ближайшее пояснение.
+                pos = doc['text'].find(line)
+                before = doc['text'][:pos].strip().splitlines()
+                if j == 0 and before and before[-1].startswith('$$') and len(before[-1])+len(part) < 320:
+                    text = doc['text'][doc['text'].rfind(before[-1], 0, pos):pos+len(part)]
+                elif len(parts) > 1 and not line.startswith('|'):
+                    adjacent = j-1 if j and (j+1 == len(parts) or len(parts[j-1]) < len(parts[j+1])) else j+1
+                    pair = ' '.join(parts[min(j, adjacent):max(j, adjacent)+1])
+                    if len(pair) <= 310 and not (':' in part and len(part) > 60):
+                        text = pair
+                if text not in doc['text'] or len(text) < 15:
+                    continue
+                score = (len(hits) + 1.6*len(anchors & hits) + .8*len(heading & query)
+                         + .25*len(matches) + 1/i)
+                if ':' in part or re.search(r'\b(это|означает|называется)\b', part):
+                    score += 1.0
+                if len(context_terms(text) & query) > len(hits):
+                    score += .5
+                if line.startswith('|'):
+                    score += 1.5
+                if line.startswith('$$') or '?' in part:
+                    score -= 1.8
+                if text.startswith(('**', 'Это ')) or ' это ' in part:
+                    score += .5
+                if (heading & query or len(hits & anchors) > 1) and title in doc['text'] and ':' in title:
+                    ranked.append((score-.35, i, title.split('. ', 1)[-1]))
+                ranked.append((score, i, text))
+    options = []
+    for _, i, text in sorted(ranked, key=lambda x: -x[0]):
+        if any(text in opt['text'] or opt['text'] in text for opt in options):
+            continue
+        options.append(dict(text=text, source=i))
+        if len(options) == 5:
+            break
+    return options
+
+
+def check_claims(question: str, proposed: list[dict], docs: list[dict], judge, contextual: bool = False) -> list[dict]:
     """Для каждой цитаты независимо проверить опору и запросить оценку релевантности."""
     checks = []
     for item in proposed:
@@ -89,6 +160,10 @@ def check_claims(question: str, proposed: list[dict], docs: list[dict], judge) -
         context = terms(docs[index-1]['text']) if quote_ok else set()
         topical = terms(text) | (terms(docs[index-1]['section']) if quote_ok else set())
         related = bool(query & topical) and len(query & context) >= min(2, len(query))
+        if contextual and quote_ok:
+            query = context_terms(question)
+            context = context_terms(docs[index-1]['text'])
+            related = bool(query) and len(query & context) >= min(2, len(query))
         if not quote_ok:
             verdict, cost = 'NO_SOURCE', 0
         else:

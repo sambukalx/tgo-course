@@ -92,7 +92,7 @@ def run(url: str, tracking: str, output: Path, ks: list[int]) -> None:
 
     data = dataset()
     health = request(url + '/health')
-    assert health['prompt_version'] == 'quotes-v3' and health['device'] == 'cpu'
+    assert health['prompt_version'] in ('quotes-v3', 'quotes-v4') and health['device'] == 'cpu'
     assert len(health['documents']) == 7 and health['model_params'] <= 4_000_000_000
     assert health['embedding_params'] <= 600_000_000
     output.mkdir(parents=True, exist_ok=True)
@@ -109,7 +109,7 @@ def run(url: str, tracking: str, output: Path, ks: list[int]) -> None:
                       dataset_sha256=digest, corpus_sha256=health['corpus_sha256'], n=len(data),
                       chunks=health['chunks'], documents=len(health['documents']), selection_max=1, claim_max=1)
         items = []
-        with mlflow.start_run(run_name=f'quotes-v3-k{k}') as experiment:
+        with mlflow.start_run(run_name=f"{health['prompt_version']}-k{k}") as experiment:
             mlflow.log_params(params)
             for i, row in enumerate(data, 1):
                 started = datetime.now(timezone.utc).isoformat()

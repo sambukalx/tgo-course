@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 from types import SimpleNamespace
 import threading
 from coursework.engine import CourseAssistant
-from coursework.verification import grounded, check_claims, candidates
+from coursework.verification import grounded, check_claims, candidates, contextual_candidates
 
 
 class EvidenceTests(unittest.TestCase):
@@ -59,6 +59,38 @@ class EvidenceTests(unittest.TestCase):
     def test_bibliography_does_not_replace_an_explanation(self):
         docs = [dict(section='Литература', text='Decoupled Weight Decay Regularization.')]
         self.assertEqual(candidates('Что означает weight decay?', docs), [])
+
+    def test_formula_keeps_explanation_and_reference(self):
+        doc = dict(section='Объём', text='$$V = a b c$$\n\nОбъём ящика измеряется в кубометрах.')
+        options = contextual_candidates('В чём измеряется объём ящика?', [doc])
+        self.assertIn(dict(text=doc['text'], source=1), options)
+        self.assertFalse(contextual_candidates('Сколько стоит доставка посылки?', [doc]))
+
+    @patch('coursework.engine.PROMPT_VERSION', 'quotes-v4')
+    def test_sentence_rejected_inside_selected_context(self):
+        doc = dict(section='Обучение', text='Модель изучает текст. Текст помещается в память.')
+        assistant = CourseAssistant.__new__(CourseAssistant)
+        assistant.lock = threading.Lock()
+        assistant.index = SimpleNamespace(signature='fixture', search=lambda *_: [doc])
+        assistant._choose = Mock(side_effect=[[('1', .9), ('0', .1)], [('YES', .8), ('NO', .2)],
+                                              [('NO', .96), ('YES', .04)]])
+        result = assistant.ask('Как модель изучает текст?', 1)
+        self.assertEqual(result['verification'], 'частично')
+        self.assertEqual(result['answer'], 'Модель изучает текст. [1]')
+        self.assertEqual(result['unsupported_claims'], ['Текст помещается в память.'])
+        self.assertEqual(result['generated_tokens'], 3)
+
+    @patch('coursework.engine.PROMPT_VERSION', 'quotes-v4')
+    def test_unsupported_question_does_not_invent_response(self):
+        assistant = CourseAssistant.__new__(CourseAssistant)
+        assistant.lock = threading.Lock()
+        assistant.index = SimpleNamespace(signature='fixture', search=lambda *_: self.docs)
+        assistant._choose = Mock()
+        result = assistant.ask('Где продаются тюльпаны?', 2)
+        assistant._choose.assert_not_called()
+        self.assertTrue(result['refused'])
+        self.assertEqual(result['checks'], [])
+        self.assertEqual(result['generated_tokens'], 0)
 
     def test_unknown_verdict_fails_closed(self):
         found = candidates('Параметры', self.docs)
