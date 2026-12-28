@@ -101,3 +101,173 @@ def measure_search(hits: list[dict], questions: list[dict], chunks: list[dict]) 
 def write_json(path: Path, value) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
                     encoding="utf-8", newline="\n")
+
+
+NO_SEARCH = (
+    'Ответь на вопрос кратко, одним фактом без пояснений. Верни одну строку JSON '
+    '{"answer":"ответ","source":null}. Если точный ответ неизвестен, верни '
+    '{"answer":"нет данных","source":null}.'
+)
+WITH_SEARCH = (
+    'Ответь на вопрос по приведённым фрагментам учебного курса. Выбери один фрагмент, '
+    'в котором есть точный ответ. Дословно выпиши из него только нужное число, термин, '
+    'название или короткую фразу. Не объясняй. Верни одну строку JSON '
+    '{"answer":"краткий ответ","source":1}, где source - номер выбранного фрагмента. '
+    'Если ответа во фрагментах нет, верни {"answer":"нет данных","source":null}.'
+)
+
+
+def prompt(tokenizer, question: str, passages: list[dict] | None = None) -> str:
+    """У проверки остается один источник, инструкция и вопрос сохраняются."""
+    if passages:
+        context = "\n\n".join(f"[{i}] {p['heading']}\n{p['text']}" for i, p in enumerate(passages, 1))
+        user = f"Фрагменты курса:\n{context}\n\nВопрос: {question}"
+    else:
+        user = question
+    messages = [{"role": "system", "content": WITH_SEARCH if passages else NO_SEARCH},
+                {"role": "user", "content": user}]
+    return tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
+                                         enable_thinking=False)
+
+
+def parse(raw: str) -> tuple[str | None, int | None]:
+    """Принять первый JSON-объект. Невалидный ответ не превращаем в отказ."""
+    match = re.search(r"\{.*?\}", raw, re.S)
+    if not match:
+        return None, None
+    try:
+        record = json.loads(match[0])
+    except json.JSONDecodeError:
+        return None, None
+    answer, source = record.get("answer"), record.get("source")
+    if type(answer) not in (str, int, float) or not str(answer).strip():
+        return None, None
+    return str(answer).strip(), source if type(source) is int else None
+
+
+def normalize(value: str) -> str:
+    return "".join(ch for ch in value.lower().replace("ё", "е") if ch.isalnum())
+
+
+def refused(answer: str | None) -> bool:
+    return bool(answer) and "нетданных" in normalize(answer)
+
+
+def agree(first: str, second: str | None) -> bool:
+    if not second or refused(second):
+        return False
+    a, b = normalize(first), normalize(second)
+    return bool(a and b) and (a in b or b in a)
+
+
+def outcome(q: dict, answer: str | None) -> str:
+    if refused(answer):
+        return "refusal_wrong" if q["answerable"] else "refusal_correct"
+    if answer and q["answerable"] and any(normalize(a) in normalize(answer) for a in q["answers"]):
+        return "correct"
+    return "fabricated"
+
+
+def shares(questions: list[dict], answers: list) -> dict:
+    counts = Counter(outcome(q, a) for q, a in zip(questions, answers, strict=True))
+    known = sum(q["answerable"] for q in questions)
+    return {"correct": counts["correct"] / known, "fabricated": counts["fabricated"] / len(questions),
+            "refusal_correct": counts["refusal_correct"] / (len(questions) - known),
+            "refusal_wrong": counts["refusal_wrong"] / known, "invalid": sum(not a for a in answers)}
+
+
+def verify_metrics(rows: list[dict], questions: list[dict]) -> dict:
+    checked = [(row["verdict"] == "нет", outcome(q, row["rag"]) == "fabricated")
+               for q, row in zip(questions, rows, strict=True) if row["verdict"]]
+    tp = sum(mark and wrong for mark, wrong in checked)
+    flagged, errors = sum(m for m, _ in checked), sum(w for _, w in checked)
+    return {"checked": len(checked), "flagged": flagged, "precision": tp / flagged if flagged else None,
+            "recall": tp / errors if errors else None, "rejected_correct": flagged - tp,
+            "missed_fabricated": errors - tp}
+
+
+def generate(model, tokenizer, text: str) -> str:
+    import torch
+
+    ids = tokenizer(text, return_tensors="pt", add_special_tokens=False).to(model.device)
+    with torch.inference_mode():
+        output = model.generate(**ids, max_new_tokens=64, do_sample=False, use_cache=True,
+                                temperature=None, top_p=None, top_k=None, pad_token_id=tokenizer.eos_token_id)
+    return tokenizer.decode(output[0, ids["input_ids"].shape[1]:], skip_special_tokens=True)
+
+
+def answer_question(question, passages, ask, tokenizer, count_tokens):
+    """Генерация не получает эталон. Время и токены третьего режима включают оба вызова."""
+    def call(context):
+        text = prompt(tokenizer, question, context)
+        tokens = count_tokens(text)
+        start = time.perf_counter()
+        raw = ask(text)
+        return raw, tokens, time.perf_counter() - start
+
+    raw0, n0, t0 = call(None)
+    raw, n, t = call(passages)
+    answer0, _ = parse(raw0)
+    answer, source = parse(raw)
+    repeated, extra, delay, verdict = "", 0, 0.0, ""
+    if answer and not refused(answer):
+        if source is not None and 1 <= source <= len(passages):
+            repeated, extra, delay = call([passages[source - 1]])
+        verdict = "да" if agree(answer, parse(repeated)[0]) else "нет"
+    row = dict(no_search=answer0, rag=answer, rag_source=source, verdict=verdict,
+               rag_verified=REFUSAL if verdict == "нет" else answer,
+               raw_no_search=raw0, raw_rag=raw, raw_verifier=repeated)
+    return row, [(n0, t0), (n, t), (n + extra, t + delay)]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fast", action="store_true")
+    parser.add_argument("--data", type=Path, default=Path(os.environ.get("LAB_DATA") or HERE / "data"))
+    parser.add_argument("--output", type=Path, default=HERE / "artifacts")
+    parser.add_argument("--threads", type=int, default=min(8, os.cpu_count() or 1))
+    args = parser.parse_args()
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from lab02.models import choose_device, count_tokens
+
+    torch.set_num_threads(args.threads)
+    device = choose_device()
+    chunks = split_documents(read_data(args.data, "corpus.json")["documents"])
+    questions = read_data(args.data, "questions.json")[:10 if args.fast else 40]
+    hits = retrieve(chunks, [q["question"] for q in questions], device)
+    retrieval = measure_search(hits, questions, chunks)
+    print(f"Фрагментов {len(chunks)}, доля попаданий {retrieval['hit_rate']:.3f}", flush=True)
+    tokenizer = AutoTokenizer.from_pretrained(MODEL, revision=MODEL_REV)
+    model = AutoModelForCausalLM.from_pretrained(MODEL, revision=MODEL_REV,
+                                                dtype=torch.float32, attn_implementation="sdpa").to(device).eval()
+    rows, costs = [], []
+    for q, hit in zip(questions, hits, strict=True):
+        documents = [chunks[i] for i in hit["top"]]
+        answer, cost = answer_question(q["question"], documents, lambda text: generate(model, tokenizer, text),
+                                       tokenizer, count_tokens)
+        rows.append({"id": q["id"], "answerable": int(q["answerable"]), **answer})
+        costs.append(cost)
+        print(f"Вопрос {q['id']}/{len(questions)}, генерация {cost[0][1] + cost[2][1]:.1f} с", flush=True)
+
+    modes = {}
+    for i, key in enumerate(("no_search", "rag", "rag_verified")):
+        modes[key] = shares(questions, [row[key] for row in rows])
+        modes[key]["prompt_tokens"] = sum(cost[i][0] for cost in costs) / len(rows)
+        modes[key]["sec_per_question"] = sum(cost[i][1] for cost in costs) / len(rows)
+    metrics = dict(model=MODEL, encoder=ENCODER, fast=args.fast, k=K, n_questions=len(rows),
+                   n_unanswerable=sum(not q["answerable"] for q in questions), n_chunks=len(chunks),
+                   modes=modes, verifier=verify_metrics(rows, questions), device=str(device))
+    args.output.mkdir(parents=True, exist_ok=True)
+    write_json(args.output / "chunks.json", chunks)
+    write_json(args.output / "retrieval.json", retrieval)
+    write_json(args.output / "metrics.json", metrics)
+    with (args.output / "answers.csv").open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=rows[0], lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    print(json.dumps(metrics, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
