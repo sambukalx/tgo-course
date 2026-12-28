@@ -1,10 +1,23 @@
 flowchart LR
-    user[Студент] --> cli[CLI: Python stdlib]
-    cli -->|HTTP JSON /ask| api[FastAPI: RAG и проверка]
-    docs[4 заметки курса] -->|Markdown / чанки| qdrant[(Qdrant local: векторы E5)]
-    api <-->|cosine top-k| qdrant
-    api <-->|PyTorch CPU| qwen[Qwen3-0.6B: ответ и второй проход]
-    api -->|SQL| sqlite[(SQLite: запросы и ответы)]
-    sqlite --> metrics[/HTTP /metrics/]
-    evaluation[32 эталонных вопроса] -->|HTTP /ask| api
-    evaluation -->|Tracking API| mlflow[MLflow: параметры, метрики, артефакты]
+    ui["Браузер и CLI"]
+    api["FastAPI · /ask"]
+    notes["7 лекций · Markdown"]
+    index["E5-small · Qdrant"]
+    model["Qwen3-1.7B · CPU"]
+    verify["Проверка каждой цитаты"]
+    history["SQLite · история"]
+    stats["GET /metrics"]
+    evals["Оценка · 42 вопроса"]
+    log["MLflow · эксперименты"]
+    ui -->|HTTP JSON| api
+    notes -->|152 фрагмента| index
+    api <-->|поиск| index
+    api -->|выбор фраз| model
+    model -->|номера| verify
+    index -->|текст выдачи| verify
+    verify -->|оценка связи| model
+    verify -->|ответ или отказ| api
+    api -->|SQL| history
+    history -->|агрегация| stats
+    evals -->|HTTP JSON| api
+    evals -->|Tracking API| log
