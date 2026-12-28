@@ -109,11 +109,12 @@ NO_SEARCH = (
     '{"answer":"нет данных","source":null}.'
 )
 WITH_SEARCH = (
-    'Ответь на вопрос по приведённым фрагментам учебного курса. Выбери один фрагмент, '
-    'в котором есть точный ответ. Дословно выпиши из него только нужное число, термин, '
-    'название или короткую фразу. Не объясняй. Верни одну строку JSON '
-    '{"answer":"краткий ответ","source":1}, где source - номер выбранного фрагмента. '
-    'Если ответа во фрагментах нет, верни {"answer":"нет данных","source":null}.'
+    'Ты извлекаешь один факт из справочных текстов. Ответь на вопрос по-русски. '
+    'Проверь, что совпадают название объекта, свойство и единицы измерения. '
+    'Используй только данные из одного фрагмента. Верни одну строку JSON '
+    '{"answer":"краткий ответ","source":1}. Укажи номер источника в source. '
+    'Внутри answer допускаются слова, числа и единицы измерения без формул и разметки. '
+    'Если нужного факта нет или ответ неясен, верни {"answer":"нет данных","source":null}.'
 )
 
 
@@ -132,11 +133,12 @@ def prompt(tokenizer, question: str, passages: list[dict] | None = None) -> str:
 
 def parse(raw: str) -> tuple[str | None, int | None]:
     """Принять первый JSON-объект. Невалидный ответ не превращаем в отказ."""
-    match = re.search(r"\{.*?\}", raw, re.S)
-    if not match:
+    start = raw.find("{")
+    if start < 0:
         return None, None
     try:
-        record = json.loads(match[0])
+        # Внутри строки ответа могут быть формулы с фигурными скобками.
+        record, _ = json.JSONDecoder().raw_decode(raw, start)
     except json.JSONDecodeError:
         return None, None
     answer, source = record.get("answer"), record.get("source")
